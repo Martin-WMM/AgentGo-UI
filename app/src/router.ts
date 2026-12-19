@@ -5,6 +5,8 @@ import A2aAgentsView from './views/A2aAgentsView.vue';
 import AuthGateView from './views/AuthGateView.vue';
 import ChatView from './views/ChatView.vue';
 import ConsolePlaceholderView from './views/ConsolePlaceholderView.vue';
+import DatabaseConnectionEditorView from './views/DatabaseConnectionEditorView.vue';
+import DatabaseConnectionsView from './views/DatabaseConnectionsView.vue';
 import EventLogsView from './views/EventLogsView.vue';
 import FilesView from './views/FilesView.vue';
 import HomeView from './views/HomeView.vue';
@@ -42,6 +44,7 @@ export const router = createRouter({
       meta: { public: true },
     },
     { path: '/chat', name: 'chat', component: ChatView },
+    { path: '/chat/:sessionId', name: 'chat-session', component: ChatView },
     { path: '/signed-out', name: 'signed-out', component: AuthGateView },
     { path: '/auth-error', name: 'auth-error', component: AuthGateView },
     { path: '/settings', redirect: '/console/settings' },
@@ -79,7 +82,17 @@ export const router = createRouter({
     {
       path: '/console/connections',
       name: 'console-connections',
-      component: ConsolePlaceholderView,
+      component: DatabaseConnectionsView,
+    },
+    {
+      path: '/console/connections/new',
+      name: 'database-connection-create',
+      component: DatabaseConnectionEditorView,
+    },
+    {
+      path: '/console/connections/:id/edit',
+      name: 'database-connection-edit',
+      component: DatabaseConnectionEditorView,
     },
     { path: '/console/mcp', name: 'console-mcp', component: McpServersView },
     {

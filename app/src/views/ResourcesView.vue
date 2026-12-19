@@ -20,7 +20,7 @@ const query = ref('');
 const counts = reactive<Record<ResourceKey, CountState>>({
   files: 'loading',
   models: 'loading',
-  connections: 0,
+  connections: 'loading',
   mcp: 'loading',
   skills: 0,
   a2a: 'loading',
@@ -43,15 +43,18 @@ onMounted(() => {
 });
 
 async function loadCounts() {
-  const [workspaces, models, servers, a2aAgents, prompts] = await Promise.allSettled([
-    apiData<unknown[]>('/api/v1/workspaces'),
-    apiData<unknown[]>('/api/v1/models'),
-    apiData<unknown[]>('/api/v1/mcpServers'),
-    apiData<unknown[]>('/api/v1/a2aAgents'),
-    apiData<PromptCountPage | unknown[]>('/api/v1/promptTemplates?page=1&size=1'),
-  ]);
+  const [workspaces, models, databaseConnections, servers, a2aAgents, prompts] =
+    await Promise.allSettled([
+      apiData<unknown[]>('/api/v1/workspaces'),
+      apiData<unknown[]>('/api/v1/models'),
+      apiData<unknown[]>('/api/v1/databaseConnections'),
+      apiData<unknown[]>('/api/v1/mcpServers'),
+      apiData<unknown[]>('/api/v1/a2aAgents'),
+      apiData<PromptCountPage | unknown[]>('/api/v1/promptTemplates?page=1&size=1'),
+    ]);
   counts.files = settledLength(workspaces);
   counts.models = settledLength(models);
+  counts.connections = settledLength(databaseConnections);
   counts.mcp = settledLength(servers);
   counts.a2a = settledLength(a2aAgents);
   counts.prompts = settledPromptTotal(prompts);
