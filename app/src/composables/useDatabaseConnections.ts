@@ -148,3 +148,167 @@ export function connectionFailureI18n(
     if (action === 'load') return 'connections.loadError';
     if (action === 'test') return 'connections.testError';
     return 'connections.saveError';
+  }
+  if (caught.errorCode === 'DATASOURCE-001' || caught.status === 404) return 'connections.notFound';
+  if (caught.errorCode === 'DATASOURCE-002' || caught.status === 400) return 'connections.invalid';
+  if (caught.errorCode === 'DATASOURCE-003' || caught.status === 409) {
+    return 'connections.duplicateName';
+  }
+  if (caught.errorCode === 'DATASOURCE-004' || caught.status === 502)
+    return 'connections.testError';
+  if (caught.errorCode === 'AUTH-002' || caught.status === 401) return 'connections.authError';
+  if (action === 'load') return 'connections.loadError';
+  if (action === 'test') return 'connections.testError';
+  return 'connections.saveError';
+}
+
+function toConnection(dto: DatabaseConnectionDto): ManagedDatabaseConnection {
+  return {
+    id: String(dto.id),
+    groupName: dto.groupName?.trim() || 'default',
+    name: dto.name,
+    databaseType: dto.databaseType,
+    host: dto.host,
+    port: dto.port,
+    databaseName: dto.databaseName?.trim() ?? '',
+    username: dto.username?.trim() ?? '',
+    passwordConfigured: dto.passwordConfigured,
+    useSsl: dto.useSsl,
+    scheme: dto.scheme,
+    enabled: dto.enabled,
+    status: dto.status,
+    serverVersion: dto.serverVersion?.trim() ?? '',
+    lastTestedAt: dto.lastTestedAt ?? null,
+    lastError: dto.lastError?.trim() ?? '',
+    description: dto.description?.trim() ?? '',
+    createdAt: dto.createdAt,
+    updatedAt: dto.updatedAt,
+  };
+}
+
+function connectionBody(input: DatabaseConnectionInput) {
+  return {
+    groupName: input.groupName.trim() || 'default',
+    name: input.name.trim(),
+    databaseType: input.databaseType,
+    host: input.host.trim(),
+    port: input.port,
+    databaseName: input.databaseName.trim(),
+    username: input.username.trim(),
+    password: input.password,
+    useSsl: input.useSsl,
+    scheme: input.scheme,
+    enabled: input.enabled,
+    description: input.description.trim(),
+  };
+}
+
+/** Loads and mutates the signed-in user's database connections. */
+export function useDatabaseConnections() {
+  const sortedConnections = computed(() =>
+    [...connections.value].sort((left, right) => right.updatedAt.localeCompare(left.updatedAt)),
+  );
+
+  async function refreshConnections() {
+    const data = await apiData<DatabaseConnectionDto[]>('/api/v1/databaseConnections');
+    connections.value = data.map(toConnection);
+  }
+
+  async function getConnection(id: string) {
+    const data = await apiData<DatabaseConnectionDto>(
+      `/api/v1/databaseConnections/${encodeURIComponent(id)}`,
+    );
+    const connection = toConnection(data);
+    connections.value = [
+      connection,
+      ...connections.value.filter((item) => item.id !== connection.id),
+    ];
+    return connection;
+  }
+
+  async function createConnection(input: DatabaseConnectionInput) {
+    const created = await apiData<DatabaseConnectionDto>('/api/v1/databaseConnections', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(connectionBody(input)),
+    });
+    const connection = toConnection(created);
+    connections.value = [
+      connection,
+      ...connections.value.filter((item) => item.id !== connection.id),
+    ];
+    return connection;
+  }
+
+  async function updateConnection(id: string, input: DatabaseConnectionInput) {
+    const updated = await apiData<DatabaseConnectionDto>(
+      `/api/v1/databaseConnections/${encodeURIComponent(id)}`,
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(connectionBody(input)),
+      },
+    );
+    const connection = toConnection(updated);
+    connections.value = connections.value.map((item) => (item.id === id ? connection : item));
+    return connection;
+  }
+
+  async function removeConnection(id: string) {
+    await apiRequest(`/api/v1/databaseConnections/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    connections.value = connections.value.filter((item) => item.id !== id);
+  }
+
+  async function removeConnections(ids: string[]) {
+    await batchDeleteIds('/api/v1/databaseConnections/batch-delete', ids);
+    const removed = new Set(ids);
+    connections.value = connections.value.filter((item) => !removed.has(item.id));
+  }
+
+  async function testConnection(id: string) {
+    const tested = await apiData<DatabaseConnectionDto>(
+      `/api/v1/databaseConnections/${encodeURIComponent(id)}/test`,
+      { method: 'POST' },
+    );
+    const connection = toConnection(tested);
+    connections.value = connections.value.map((item) => (item.id === id ? connection : item));
+    return connection;
+  }
+
+  async function testDraft(input: DatabaseConnectionTestInput) {
+    const body = {
+      id: input.id ? Number(input.id) : undefined,
+      databaseType: input.databaseType,
+      host: input.host.trim(),
+      port: input.port,
+      databaseName: input.databaseName.trim(),
+      username: input.username.trim(),
+      password: input.password,
+      useSsl: input.useSsl,
+      scheme: input.scheme,
+    };
+    const tested = await apiData<DatabaseConnectionTestDto>('/api/v1/databaseConnections/test', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    return {
+      databaseType: tested.databaseType,
+      serverVersion: tested.serverVersion?.trim() ?? '',
+      message: tested.message,
+      elapsedMillis: tested.elapsedMillis,
+    } satisfies DatabaseConnectionTestResult;
+  }
+
+  return {
+    connections: sortedConnections,
+    refreshConnections,
+    getConnection,
+    createConnection,
+    updateConnection,
+    removeConnection,
+    removeConnections,
+    testConnection,
+    testDraft,
+  };
+}
