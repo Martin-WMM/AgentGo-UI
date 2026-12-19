@@ -278,3 +278,146 @@ function failureText(caught: unknown, action: 'save' | 'test'): string {
                 :icon="databaseTypePresentation(item).icon"
                 width="18"
                 height="18"
+                aria-hidden="true"
+              />
+              {{ t(`connections.types.${item}`) }}
+            </span>
+            <span class="mt-1 block text-xs text-muted-foreground">
+              {{ defaultDatabasePort(item) }}
+            </span>
+          </button>
+        </div>
+      </fieldset>
+
+      <template v-if="typeChosen">
+        <div class="ag-field-grid">
+          <label class="block text-sm font-medium">
+            {{ t('connections.group') }}
+            <input
+              v-model="form.groupName"
+              maxlength="255"
+              class="mt-2 w-full rounded-xl border border-input bg-background px-3 py-2.5 outline-none focus:ring-2 focus:ring-ring"
+              :placeholder="t('connections.groupPlaceholder')"
+            />
+          </label>
+          <label class="block text-sm font-medium">
+            {{ t('connections.name') }}
+            <input
+              v-model="form.name"
+              required
+              maxlength="255"
+              class="mt-2 w-full rounded-xl border border-input bg-background px-3 py-2.5 outline-none focus:ring-2 focus:ring-ring"
+            />
+          </label>
+        </div>
+        <div class="ag-field-grid">
+          <label class="block text-sm font-medium">
+            {{ t('connections.host') }}
+            <input
+              v-model="form.host"
+              required
+              maxlength="253"
+              class="mt-2 w-full rounded-xl border border-input bg-background px-3 py-2.5 outline-none focus:ring-2 focus:ring-ring"
+              :placeholder="t('connections.hostPlaceholder')"
+            />
+          </label>
+          <label class="block text-sm font-medium">
+            {{ t('connections.port') }}
+            <input
+              v-model.number="form.port"
+              required
+              type="number"
+              min="1"
+              max="65535"
+              class="mt-2 w-full rounded-xl border border-input bg-background px-3 py-2.5 outline-none focus:ring-2 focus:ring-ring"
+            />
+          </label>
+        </div>
+        <label v-if="showDatabaseName" class="block text-sm font-medium">
+          {{ nameRequired ? t('connections.databaseName') : t('connections.databaseNameOptional') }}
+          <input
+            v-model="form.databaseName"
+            :required="nameRequired"
+            maxlength="63"
+            class="mt-2 w-full rounded-xl border border-input bg-background px-3 py-2.5 outline-none focus:ring-2 focus:ring-ring"
+          />
+        </label>
+        <div class="ag-field-grid">
+          <label class="block text-sm font-medium">
+            {{ t('connections.username') }}
+            <input
+              v-model="form.username"
+              maxlength="255"
+              autocomplete="off"
+              class="mt-2 w-full rounded-xl border border-input bg-background px-3 py-2.5 outline-none focus:ring-2 focus:ring-ring"
+            />
+          </label>
+          <label class="block text-sm font-medium">
+            {{ t('connections.password') }}
+            <input
+              v-model="form.password"
+              maxlength="4000"
+              type="password"
+              autocomplete="new-password"
+              class="mt-2 w-full rounded-xl border border-input bg-background px-3 py-2.5 outline-none focus:ring-2 focus:ring-ring"
+            />
+            <span v-if="!isCreate" class="mt-1 block text-xs font-normal text-muted-foreground">
+              {{ t('connections.passwordKeep') }}
+              {{
+                form.passwordConfigured
+                  ? t('connections.passwordConfigured')
+                  : t('connections.passwordMissing')
+              }}
+            </span>
+          </label>
+        </div>
+        <div class="ag-field-grid">
+          <label class="flex items-center gap-2 text-sm font-medium">
+            <input
+              v-model="form.useSsl"
+              type="checkbox"
+              class="size-4 rounded border-input"
+              @change="onSslChange"
+            />
+            {{ t('connections.useSsl') }}
+          </label>
+          <label v-if="showScheme" class="block text-sm font-medium">
+            {{ t('connections.scheme') }}
+            <select
+              v-model="form.scheme"
+              class="mt-2 w-full rounded-xl border border-input bg-background px-3 py-2.5 outline-none focus:ring-2 focus:ring-ring"
+            >
+              <option value="http">http</option>
+              <option value="https">https</option>
+            </select>
+          </label>
+        </div>
+        <label class="block text-sm font-medium">
+          {{ t('connections.descriptionLabel') }}
+          <textarea
+            v-model="form.description"
+            maxlength="2000"
+            rows="2"
+            class="mt-2 w-full resize-none rounded-xl border border-input bg-background px-3 py-2.5 outline-none focus:ring-2 focus:ring-ring"
+          />
+        </label>
+        <label class="flex items-center gap-2 text-sm font-medium">
+          <input v-model="form.enabled" type="checkbox" class="size-4 rounded border-input" />
+          {{ t('connections.enabled') }}
+        </label>
+        <p
+          v-if="testMessage"
+          role="status"
+          class="rounded-xl border px-3 py-2 text-sm"
+          :class="
+            testOk
+              ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+              : 'border-destructive/40 bg-destructive/10 text-destructive'
+          "
+        >
+          {{ testMessage }}
+        </p>
+      </template>
+    </form>
+  </section>
+</template>
