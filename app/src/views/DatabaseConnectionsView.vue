@@ -108,3 +108,113 @@ async function runTest(connection: ManagedDatabaseConnection) {
     const tested = await testConnection(connection.id);
     const version = tested.serverVersion;
     toastSuccess(
+      version ? t('connections.testSucceededVersion', { version }) : t('connections.testSucceeded'),
+      t('toast.success'),
+    );
+  } catch (caught) {
+    const detail = caught instanceof FileRequestError ? caught.message.trim() : '';
+    toastError(detail || t(connectionFailureI18n(caught, 'test')), t('toast.error'));
+  } finally {
+    testingConnectionId.value = null;
+  }
+}
+</script>
+
+<template>
+  <section class="ag-page">
+    <div
+      class="ag-hero relative mb-8 flex flex-col gap-4 overflow-hidden rounded-3xl p-6 sm:flex-row sm:items-end sm:justify-between"
+    >
+      <div class="flex items-start gap-4">
+        <div
+          class="flex size-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/25"
+        >
+          <Icon icon="lucide:database" width="22" height="22" aria-hidden="true" />
+        </div>
+        <div>
+          <h1 class="text-3xl font-semibold tracking-tight">{{ t('connections.title') }}</h1>
+          <p class="mt-2 text-muted-foreground">{{ t('connections.description') }}</p>
+        </div>
+      </div>
+      <button class="ag-btn ag-btn-primary" type="button" @click="openCreate">
+        <Icon icon="lucide:plus" width="18" height="18" aria-hidden="true" />
+        {{ t('connections.create') }}
+      </button>
+    </div>
+
+    <div
+      class="mb-6 flex flex-wrap gap-2"
+      role="tablist"
+      :aria-label="t('connections.statusFilterLabel')"
+    >
+      <button
+        v-for="item in filters"
+        :key="item"
+        type="button"
+        role="tab"
+        class="ag-chip rounded-full border px-3 py-1.5 text-sm font-medium"
+        :class="
+          item === statusFilter
+            ? 'border-primary bg-primary text-primary-foreground'
+            : 'border-input bg-background text-muted-foreground hover:bg-accent hover:text-foreground'
+        "
+        :aria-selected="item === statusFilter"
+        @click="statusFilter = item"
+      >
+        {{ item === 'ALL' ? t('connections.allStatuses') : t(`connections.statuses.${item}`) }}
+      </button>
+    </div>
+
+    <BatchDeleteBar
+      v-if="!loading && !loadFailed"
+      :count="count"
+      :total="visibleConnections.length"
+      :all-selected="allSelected"
+      :deleting="batchDeleting"
+      @toggle-all="toggleAll"
+      @remove="batchDeleteOpen = true"
+    />
+
+    <ContentSkeleton v-if="loading" kind="cards" :label="t('connections.loading')" />
+    <div
+      v-else-if="loadFailed"
+      class="rounded-2xl border border-dashed border-input px-6 py-16 text-center"
+    >
+      <h2 class="text-lg font-semibold">{{ t('connections.loadError') }}</h2>
+      <button class="ag-btn ag-btn-info mt-5" type="button" @click="reload">
+        {{ t('connections.retry') }}
+      </button>
+    </div>
+    <div v-else-if="visibleConnections.length" class="ag-card-grid">
+      <DatabaseConnectionCard
+        v-for="(connection, index) in visibleConnections"
+        :key="connection.id"
+        :connection="connection"
+        :index="index"
+        :deleting="deletingConnectionId === connection.id"
+        :testing="testingConnectionId === connection.id"
+        :selected="selectedIds.includes(connection.id)"
+        @edit="openEdit(connection)"
+        @remove="connectionToDelete = connection"
+        @test="runTest(connection)"
+        @toggle="toggle(connection.id)"
+      />
+    </div>
+    <div v-else class="rounded-2xl border border-dashed border-input px-6 py-16 text-center">
+      <h2 class="text-lg font-semibold">
+        {{
+          statusFilter === 'ALL' ? t('connections.emptyTitle') : t('connections.emptyFilteredTitle')
+        }}
+      </h2>
+      <p class="mt-2 text-sm text-muted-foreground">
+        {{
+          statusFilter === 'ALL'
+            ? t('connections.emptyDescription')
+            : t('connections.emptyFilteredDescription', {
+                status: t(`connections.statuses.${statusFilter}`),
+              })
+        }}
+      </p>
+      <button class="ag-btn ag-btn-primary mt-5" type="button" @click="openCreate">
+        {{ t('connections.create') }}
+      </button>
