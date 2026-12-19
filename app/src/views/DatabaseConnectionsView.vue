@@ -218,3 +218,23 @@ async function runTest(connection: ManagedDatabaseConnection) {
       <button class="ag-btn ag-btn-primary mt-5" type="button" @click="openCreate">
         {{ t('connections.create') }}
       </button>
+    </div>
+
+    <ConfirmActionDialog
+      :open="Boolean(connectionToDelete)"
+      :title="t('connections.delete')"
+      :description="t('connections.confirmDelete', { name: connectionToDelete?.name ?? '' })"
+      :confirm-label="t('connections.delete')"
+      @update:open="connectionToDelete = $event ? connectionToDelete : null"
+      @confirm="confirmDelete"
+    />
+    <ConfirmActionDialog
+      :open="batchDeleteOpen"
+      :title="t('selection.deleteSelected')"
+      :description="t('selection.confirmDelete', { count })"
+      :confirm-label="t('selection.deleteSelected')"
+      @update:open="batchDeleteOpen = $event"
+      @confirm="confirmBatchDelete"
+    />
+  </section>
+</template>
